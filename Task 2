@@ -1,0 +1,115 @@
+#include <iostream>
+#include <vector>
+#include <queue>
+#include <climits>
+#include <algorithm>
+using namespace std;
+
+const int INF = INT_MAX;          // marks an unreachable node
+
+class Graph {
+private:
+    int V;                      // number of vertices (0 to V - 1)
+    vector<vector<pair<int, int>>> adj;      // adj[u] = list of (neighbour, weight)
+
+public:
+    // Constructor: creates an empty graph with 'vertices' nodes
+    Graph(int vertices) : V(vertices), adj(vertices) {}
+
+    // Adds directed edge u -> v with weight w; rejects bad labels and negative weights
+    bool addEdge(int u, int v, int w) {
+        if (u < 0 || u >= V || v < 0 || v >= V || w < 0)
+            return false;
+        adj[u].push_back({v, w});
+        return true;
+    }
+
+    // Dijkstra: fills dist[] and also records the predecessor of every vertex in parent[]
+    void dijkstra(int src, vector<int>& dist, vector<int>& parent) const {
+        dist.assign(V, INF);          // every distance starts at infinity
+        parent.assign(V, -1);          // -1 means "no predecessor"
+        priority_queue<pair<int, int>,
+            vector<pair<int, int>>,
+            greater<pair<int, int>>> pq; // min-heap of (distance, vertex)
+
+        dist[src] = 0;
+        pq.push({0, src});
+
+        while (!pq.empty()) {
+            int d = pq.top().first;
+            int u = pq.top().second;
+            pq.pop();
+
+            if (d > dist[u]) continue;      // outdated queue entry, skip it
+
+            for (const auto& edge : adj[u]) {
+                int v = edge.first;
+                int w = edge.second;
+                if (dist[u] + w < dist[v]) {   // shorter path to v found
+                    dist[v] = dist[u] + w;
+                    parent[v] = u;          // remember how we reached v
+                    pq.push({dist[v], v});
+                }
+            }
+        }
+    }
+
+    // Rebuilds the path src -> target by walking the parent[] links backwards
+    vector<int> getPath(int target, const vector<int>& dist, const vector<int>& parent) const {
+        vector<int> path;
+        if (dist[target] == INF)          // target unreachable: empty path
+            return path;
+        for (int v = target; v != -1; v = parent[v])
+            path.push_back(v);
+        reverse(path.begin(), path.end());    // path was built target -> source
+        return path;
+    }
+};
+
+int main() {
+    int V, E;
+    cout << "Enter number of nodes: ";
+    cin >> V;
+    cout << "Enter number of edges: ";
+    cin >> E;
+
+    Graph g(V);
+    cout << "Enter " << E << " edges (source destination weight):\n";
+    for (int i = 0; i < E; i++) {
+        int u, v, w;
+        cin >> u >> v >> w;
+        if (!g.addEdge(u, v, w)) {      // invalid edge: ask for it again
+            cout << "Invalid edge, enter it again.\n";
+            i--;
+        }
+    }
+
+    int src, target;
+    cout << "Enter source node: ";
+    cin >> src;
+    cout << "Enter target node: ";
+    cin >> target;
+    if (src < 0 || src >= V || target < 0 || target >= V) {
+        cout << "Invalid source or target node.\n";
+        return 1;
+    }
+
+    vector<int> dist, parent;
+    g.dijkstra(src, dist, parent);
+    vector<int> path = g.getPath(target, dist, parent);
+
+    if (path.empty()) {
+        cout << "\nNode " << target << " is not reachable from node " << src
+            << ". No path exists.\n";
+    } else {
+        cout << "\nShortest distance from " << src << " to " << target
+            << ": " << dist[target] << "\n";
+        cout << "Shortest path: ";
+        for (size_t i = 0; i < path.size(); i++) {
+            cout << path[i];
+            if (i + 1 < path.size()) cout << " -> ";
+        }
+        cout << "\n";
+    }
+    return 0;
+}
