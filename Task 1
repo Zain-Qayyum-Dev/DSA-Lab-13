@@ -1,0 +1,97 @@
+#include <iostream>
+#include <vector>
+#include <queue>
+#include <climits>
+#include <iomanip>
+using namespace std;
+
+const int INF = INT_MAX;          // marks an unreachable node
+
+class Graph {
+private:
+    int V;                      // number of vertices (0 to V - 1)
+    vector<vector<pair<int, int>>> adj;      // adj[u] = list of (neighbour, weight)
+
+public:
+    // Constructor: creates an empty graph with 'vertices' nodes
+    Graph(int vertices) : V(vertices), adj(vertices) {}
+
+    // Adds directed u -> v with weight w; rejects bad labels and negative weights
+    bool addEdge(int u, int v, int w) {
+        if (u < 0 || u >= V || v < 0 || v >= V || w < 0)
+            return false;
+        adj[u].push_back({v, w});
+        return true;
+    }
+
+    // Returns the shortest distance from src to every vertex (Dijkstra with a min-heap)
+    vector<int> dijkstra(int src) const {
+        vector<int> dist(V, INF);          // every distance starts at infinity
+        priority_queue<pair<int, int>,
+            vector<pair<int, int>>,
+            greater<pair<int, int>>> pq; // min-heap of (distance, vertex)
+
+        dist[src] = 0;                  // source is at distance 0
+        pq.push({0, src});
+
+        while (!pq.empty()) {
+            int d = pq.top().first;      // smallest tentative distance
+            int u = pq.top().second;
+            pq.pop();
+
+            if (d > dist[u]) continue;      // outdated queue entry, skip it
+
+            for (const auto& edge : adj[u]) {  // examine every outgoing edge of u
+                int v = edge.first;
+                int w = edge.second;
+                if (dist[u] + w < dist[v]) {   // shorter path to v found
+                    dist[v] = dist[u] + w;     // relax the edge
+                    pq.push({dist[v], v});
+                }
+            }
+        }
+        return dist;
+    }
+
+    // Prints the distance table, showing INF for unreachable nodes
+    void displayDistances(const vector<int>& dist, int src) const {
+        cout << "\nShortest distances from source " << src << ":\n";
+        cout << left << setw(8) << "Node" << "Distance\n";
+        for (int i = 0; i < V; i++) {
+            cout << left << setw(8) << i;
+            if (dist[i] == INF) cout << "INF\n";
+            else          cout << dist[i] << "\n";
+        }
+    }
+};
+
+int main() {
+    int V, E;
+    cout << "Enter number of nodes: ";
+    cin >> V;
+    cout << "Enter number of edges: ";
+    cin >> E;
+
+    Graph g(V);
+    cout << "Enter " << E << " edges (source destination weight):\n";
+    for (int i = 0; i < E; i++) {
+        int u, v, w;
+        cin >> u >> v >> w;
+        if (!g.addEdge(u, v, w)) {          // invalid edge: ask for it again
+            cout << "Invalid edge, enter it again.\n";
+            i--;
+        }
+    }
+
+    int src;
+    cout << "Enter source node: ";
+    cin >> src;
+    if (src < 0 || src >= V) {
+        cout << "Invalid source node.\n";
+        return 1;
+    }
+
+    vector<int> dist = g.dijkstra(src);
+    g.displayDistances(dist, src);
+    return 0;
+}
