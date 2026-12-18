@@ -1,0 +1,89 @@
+#include <iostream>
+#include <vector>
+#include <climits>
+using namespace std;
+
+const int INF = INT_MAX;          // marks an unreachable node
+
+struct Edge {
+    int u, v, w;                  // directed edge u -> v with weight w
+};
+
+class Graph {
+private:
+    int V;                      // number of vertices (0 to V - 1)
+    vector<Edge> edges;          // edge list used by Bellman-Ford
+
+public:
+    // Constructor: creates an empty graph with 'vertices' nodes
+    Graph(int vertices) : V(vertices) {}
+
+    // Adds directed edge u -> v with weight w (negative weights are allowed)
+    void addEdge(int u, int v, int w) {
+        edges.push_back({u, v, w});
+    }
+
+    // Prints the distance array, showing INF for nodes not reached yet
+    void printDistances(const vector<int>& dist) const {
+        cout << " d = [ ";
+        for (int i = 0; i < V; i++) {
+            if (dist[i] == INF) cout << "INF ";
+            else          cout << dist[i] << " ";
+        }
+        cout << "]\n";
+    }
+
+    // Bellman-Ford: returns false if a negative cycle is reachable from src
+    bool bellmanFord(int src, vector<int>& dist) const {
+        dist.assign(V, INF);          // overestimate every distance
+        dist[src] = 0;
+        cout << "Initial:\n";
+        printDistances(dist);
+
+        // V - 1 passes, each pass relaxes every edge once
+        for (int pass = 1; pass <= V - 1; pass++) {
+            bool changed = false;
+            cout << "\nPass " << pass << ": \n";
+            for (const Edge& e : edges) {
+                if (dist[e.u] != INF && dist[e.u] + e.w < dist[e.v]) {
+                    dist[e.v] = dist[e.u] + e.w; // relax the edge
+                    changed = true;
+                    cout << " relax (" << e.u << " -> " << e.v << ", w = " << e.w
+                        << ") => d[" << e.v << "] = " << dist[e.v] << "\n";
+                }
+            }
+            printDistances(dist);
+            if (!changed) break;          // nothing changed: distances are final
+        }
+
+        // Extra pass: any edge that can still be relaxed proves a negative cycle
+        cout << "\nChecking for a negative cycle (pass " << V << "):\n";
+        for (const Edge& e : edges) {
+            if (dist[e.u] != INF && dist[e.u] + e.w < dist[e.v]) {
+                cout << " edge (" << e.u << " -> " << e.v << ", w = " << e.w
+                    << ") can still be relaxed\n";
+                return false;
+            }
+        }
+        return true;
+    }
+};
+
+// Added main() to run the Task 3 graph from the lab manual
+int main() {
+    Graph g(5);
+    g.addEdge(0, 1,  1);
+    g.addEdge(1, 2,  1);
+    g.addEdge(2, 3,  3);
+    g.addEdge(3, 4, -3);
+    g.addEdge(4, 0, -3);
+
+    vector<int> dist;
+    bool ok = g.bellmanFord(0, dist);
+
+    cout << "\nResult: ";
+    if (ok) cout << "No negative-weight cycle reachable from vertex 0.\n";
+    else    cout << "Negative-weight cycle EXISTS (reachable from vertex 0).\n";
+
+    return 0;
+}
